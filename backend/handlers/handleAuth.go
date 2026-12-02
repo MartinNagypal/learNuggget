@@ -22,7 +22,9 @@ import (
 //
 // Only 500 errors are logged; 4xx are expected user errors.
 
-const isProduction = false
+// Set via APP_ENV=production (see functions/config.go). Then the session
+// cookie gets the Secure flag and is only sent over HTTPS.
+var isProduction = functions.IsProduction
 
 func RegisterUser(c *gin.Context) {
 	var newUser functions.UserElement

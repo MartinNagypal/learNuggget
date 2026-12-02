@@ -1,0 +1,30 @@
+# Caddy holt sich automatisch ein HTTPS-Zertifikat für DOMAIN (Let's Encrypt).
+# DOMAIN wird als Umgebungsvariable gesetzt, z. B. in /etc/default/caddy:
+#   DOMAIN=learnuggget.example.com
+#
+# Kein "log"-Block: Caddy schreibt dann keine Access-Logs (also keine IP-Adressen).
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# /api/... an das Go-Backend, das Präfix /api wird dabei entfernt
+	# (genau wie der Vite-Proxy in der Entwicklung)
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:3000
+	}
+
+	# Alles andere: das gebaute Frontend aus `npm run build`
+	handle {
+		root * /opt/learnuggget/dist
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

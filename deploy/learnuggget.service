@@ -1,0 +1,31 @@
+[Unit]
+Description=learNuggget API
+After=network.target
+
+[Service]
+Type=simple
+User=learnuggget
+Group=learnuggget
+# Die Datenbank learNuggget.db liegt in diesem Ordner
+WorkingDirectory=/opt/learnuggget/data
+ExecStart=/opt/learnuggget/backend
+
+Environment=APP_ENV=production
+Environment=LISTEN_ADDR=127.0.0.1:3000
+Environment=ALLOWED_ORIGINS=https://learnuggget.example.com
+Environment=TRUSTED_PROXIES=127.0.0.1,::1
+Environment=BACKUP_DIR=/opt/learnuggget/backups
+Environment=BACKUP_RETENTION_DAYS=7
+
+Restart=on-failure
+RestartSec=5
+
+# Härtung: der Dienst darf nur in data/ und backups/ schreiben
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/learnuggget/data /opt/learnuggget/backups
+
+[Install]
+WantedBy=multi-user.target

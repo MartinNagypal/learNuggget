@@ -23,20 +23,29 @@ func main() {
 	}
 
 	functions.StartSessionCleanup()
+	functions.StartBackups()
 
-	router := gin.Default()
+	var router *gin.Engine
+	if functions.IsProduction {
+		// Release mode and no access log: Gin's logger writes every IP address
+		// to stdout, and the privacy policy promises not to keep them.
+		gin.SetMode(gin.ReleaseMode)
+		router = gin.New()
+		router.Use(gin.Recovery())
+	} else {
+		router = gin.Default()
+	}
+
+	// Only trust X-Forwarded-For from our own reverse proxy (Caddy),
+	// otherwise anyone could fake their IP with that header.
+	proxyErr := router.SetTrustedProxies(functions.TrustedProxies())
+	if proxyErr != nil {
+		functions.LogError(functions.GetFile(), proxyErr)
+		return
+	}
 
 	router.Use(cors.New(cors.Config{
-		AllowOrigins: []string{
-			"http://localhost:5174",
-			"http://127.0.0.1:5174",
-			"http://localhost:5173",
-			"http://127.0.0.1:5173",
-			"http://192.168.8.150:5173",
-			"http://192.168.8.150:5174",
-			"http://10.207.158.115:5173",
-			"http://10.207.158.115:5174",
-		},
+		AllowOrigins: functions.AllowedOrigins(),
 		AllowMethods: []string{
 			"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
 		},
@@ -52,7 +61,7 @@ func main() {
 	routes.SocialRoutes(router)
 	routes.AdminRoutes(router)
 
-	routerErr := router.Run(":3000")
+	routerErr := router.Run(functions.ListenAddr())
 	if routerErr != nil {
 		log.Fatal(routerErr)
 		return

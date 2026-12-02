@@ -122,7 +122,7 @@ npm run dev
 npm run build
 ```
 
-> Das Backend erlaubt Anfragen nur von den in `backend/main.go` eingetragenen Adressen (CORS). Wenn du die App über eine andere Adresse aufrufst, musst du sie dort ergänzen. Das Session-Cookie ist derzeit nicht auf HTTPS beschränkt (`isProduction = false` in `backend/handlers/handleAuth.go`). Für einen öffentlichen Betrieb solltest du das ändern.
+> Für den öffentlichen Betrieb (HTTPS, Secure-Cookie, CORS, Backups) siehe [deploy/README.md](deploy/README.md). Das Backend wird über Umgebungsvariablen konfiguriert; ohne Variablen verhält es sich wie in der lokalen Entwicklung.
 
 ## Projektstruktur
 
