@@ -6,8 +6,10 @@
 
 **learNuggget** is a flashcard web app. Create your own collections, sort them into groups, fill them with cards (math formulas with LaTeX work too) and practice them in three game modes. Every user has their own account and only sees their own groups, collections and cards.
 
+> **Status: Preview.** There is no official production release yet. A preview version is available on the [`test-prod`](https://github.com/MartinNagypal/learNuggget/tree/test-prod) branch. Anyone can use it, and it will keep getting updates. The [Quick start](#quick-start-with-docker) below uses this branch.
+
 <p align="center">
-  <img src="docs/learnuggget-startseite.png" alt="The learNuggget home page with groups and collections" width="100%">
+  <img src="docs/learnuggget-home.png" alt="The learNuggget home page with groups and collections" width="100%">
 </p>
 
 ## Contents
@@ -68,7 +70,7 @@ You only need [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
 **1. Get the code**
 
 ```bash
-git clone https://github.com/MartinNagypal/learNuggget.git
+git clone -b test-prod https://github.com/MartinNagypal/learNuggget.git
 ```
 
 ```bash
@@ -219,6 +221,10 @@ Steps of the scientific method?@@1. Question\n2. Hypothesis\n3. Experiment\n4. C
 ```
 
 ### 5. Game modes
+
+<p align="center">
+  <img src="docs/learnuggget-modes.png" alt="The three game modes Infinity, Practice and One-try" width="100%">
+</p>
 
 Every collection has three buttons to start learning:
 
