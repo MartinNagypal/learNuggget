@@ -1,217 +1,340 @@
 <p align="center">
-  <img src="docs/learnuggget-banner.png" alt="learNuggget – Dein Wissen, Karte für Karte." width="100%">
+  <img src="docs/learnuggget-banner.png" alt="learNuggget – your knowledge, card by card." width="100%">
 </p>
 
 # learNuggget
 
-**learNuggget** ist eine Flashcard-Web-App zum Lernen mit Karteikarten. Du legst eigene Kollektionen an, ordnest sie in Gruppen, füllst sie mit Karten (auch mit LaTeX-Formeln) und übst sie in drei Lernmodi. Die App hat Benutzerkonten, sodass jede Person nur ihre eigenen Gruppen, Kollektionen und Karten sieht.
-
-> **Status:** Das Projekt ist in aktiver Entwicklung. Konten, Gruppen, Kollektionen, Karten und alle drei Lernmodi funktionieren. Scores werden bisher nur während der aktuellen Runde berechnet und noch nicht gespeichert. Mehr dazu unter [Roadmap](#roadmap).
+**learNuggget** is a flashcard web app. Create your own collections, sort them into groups, fill them with cards (math formulas with LaTeX work too) and practice them in three game modes. Every user has their own account and only sees their own groups, collections and cards.
 
 <p align="center">
-  <img src="docs/learnuggget-startseite.png" alt="Die Startseite von learNuggget mit Gruppen und Kollektionen" width="100%">
+  <img src="docs/learnuggget-startseite.png" alt="The learNuggget home page with groups and collections" width="100%">
 </p>
 
-## Inhaltsverzeichnis
+## Contents
 
-- [Funktionen](#funktionen)
-- [Lernmodi](#lernmodi)
-- [Verwendete Technologien](#verwendete-technologien)
-- [Installation und Start](#installation-und-start)
-- [Projektstruktur](#projektstruktur)
-- [API-Übersicht](#api-übersicht)
+- [Features](#features)
+- [Quick start with Docker](#quick-start-with-docker)
+- [Environment variables](#environment-variables)
+- [User guide](#user-guide)
+- [AI prompt for bulk import](#ai-prompt-for-bulk-import)
+- [Local development](#local-development)
+- [Tech stack](#tech-stack)
 - [Roadmap](#roadmap)
-- [Lizenz](#lizenz)
+- [License](#license)
 
-## Funktionen
+## Features
 
-### Konten und Sicherheit
+**Accounts**
+- Register and log in with username and password
+- Secure passwords (bcrypt), session cookie (`HttpOnly`), sessions last 12 hours
+- Login is locked for 5 minutes after 5 wrong passwords
+- Log out, log out from all devices, delete your account
 
-- Registrierung und Anmeldung mit Benutzername und Passwort
-- Benutzername mit mindestens 5 Zeichen
-- Passwort mit 8 bis 32 Zeichen, mindestens einem Groß- und einem Kleinbuchstaben und einer Zahl; verbreitete Passwörter werden abgelehnt
-- Passwörter werden mit bcrypt gehasht gespeichert
-- Anmeldung über eine Session: Der Token liegt in einem `HttpOnly`-Cookie, in der Datenbank wird nur sein Hash gespeichert. Eine Session ist 12 Stunden gültig
-- Jede Person sieht und bearbeitet ausschließlich ihre eigenen Gruppen und Kollektionen
+**Organizing**
+- Sort collections into **groups** (for example one group per subject)
+- A **Default** group for everything else
+- Every collection shows its number of cards, marked cards, average score and last score
 
-### Gruppen und Kollektionen
+**Cards**
+- Add cards **one by one** or **many at once** (bulk import)
+- **LaTeX** math formulas (rendered with [KaTeX](https://katex.org/))
+- **Line breaks** inside questions and answers with `\n`
+- **Mark** cards with a star and practice only the marked ones
+- Delete cards while learning
 
-- Kollektionen in **Gruppen** einteilen, zum Beispiel nach Fach
-- Gruppen erstellen und löschen; die Gruppe „Standard“ nimmt Kollektionen ohne eigene Gruppe auf
-- Kollektionen innerhalb einer Gruppe erstellen und löschen (Löschen mit Bestätigung per zweitem Klick)
-- Anzahl der Karten pro Kollektion auf einen Blick
+**Learning**
+- Three game modes: **Infinity**, **One-try** and **Practice**
+- Play cards in order or **shuffled**
+- Keyboard and swipe controls
+- Scores are saved per collection, so you can see if you got better
 
-### Karten
+**Social**
+- Your personal **profile score**
+- **Global Top 5** ranking of all users
 
-- Einzelne Karten mit Frage und Antwort hinzufügen
-- Viele Karten auf einmal importieren (**Bulk-Import**) im Format `Frage@@Antwort;;`
-- Karten während des Lernens löschen
-- **LaTeX-Unterstützung** für Fragen und Antworten über [KaTeX](https://katex.org/): Formeln stehen zwischen `$$ … $$`, zum Beispiel `$$x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$$`
+**Admin**
+- The first registered user becomes the **admin (root)**
+- Admin panel with statistics (users, groups, collections, cards) and a user list
+- The admin can log out or delete other users
 
-### Bedienung
+**Other**
+- Installable as an app on phone and desktop (PWA)
+- Ready for production with Docker, automatic HTTPS (Caddy) and nightly database backups
 
-- Karten umdrehen per Klick oder Tipp; in Infinity zusätzlich per Tastatur und Wischgeste
-- Auswertung am Ende einer Runde mit Score und der Möglichkeit, direkt noch einmal zu lernen
-- Das Design nutzt die Schriften Nunito und Atkinson Hyperlegible
+## Quick start with Docker
 
-## Lernmodi
+You only need [Docker](https://docs.docker.com/get-docker/) with Docker Compose.
 
-<p align="center">
-  <img src="docs/learnuggget-lernmodi.png" alt="Die drei Lernmodi Infinity, Practice und One-try" width="100%">
-</p>
-
-| Modus | Ablauf | Score |
-| --- | --- | --- |
-| **Infinity** | Karten beliebig lange durchblättern, ohne Bewertung und ohne Ende. | kein Score |
-| **Practice** | Karten als richtig oder falsch markieren. Richtig beantwortete Karten verlassen die Runde, falsche bleiben zum Weiterüben. Die Runde endet, wenn alle Karten richtig beantwortet wurden. | `100 ÷ (1 + (falscheAntworten × 2) ÷ anzahlKarten)` |
-| **One-try** | Jede Karte wird genau einmal beantwortet, ohne Wiederholung. Die Runde endet, sobald alle Karten bearbeitet wurden. | `(richtigeAntworten ÷ anzahlKarten) × 100` |
-
-**Steuerung in Infinity:** `Leertaste` dreht die Karte um, `←` und `→` blättern zurück und vor. Auf Touch-Geräten wischst du nach links oder rechts.
-
-> Der Score wird nach jeder Runde angezeigt, aber noch nicht gespeichert. Die Anzeige „Markierte Karten lernen“ und der Stern-Button sind bereits im Design vorhanden, haben aber noch keine Funktion (siehe [Roadmap](#roadmap)).
-
-## Verwendete Technologien
-
-| Bereich | Technologie |
-| --- | --- |
-| Frontend | [Svelte 5](https://svelte.dev/), [Vite](https://vite.dev/) |
-| Formeln | [KaTeX](https://katex.org/) |
-| Icons und Schriften | [Font Awesome](https://fontawesome.com/) und Google Fonts (Nunito, Atkinson Hyperlegible), eingebunden per CDN |
-| Backend | [Go](https://go.dev/) mit [Gin](https://gin-gonic.com/) |
-| Datenbank | SQLite (Go-Treiber [`modernc.org/sqlite`](https://pkg.go.dev/modernc.org/sqlite), ohne CGO) |
-| Sicherheit | bcrypt für Passwörter, SHA-256-Hash für Session-Tokens |
-
-## Installation und Start
-
-### Voraussetzungen
-
-- Node.js und npm
-- Go (die benötigte Version steht in `backend/go.mod`)
-- Internetverbindung beim Start im Browser, weil Schriften und Icons per CDN geladen werden
-
-### Repository klonen
+**1. Get the code**
 
 ```bash
 git clone https://github.com/MartinNagypal/learNuggget.git
+```
+
+```bash
 cd learNuggget
 ```
 
-### Backend starten
+**2. Create your settings file**
 
 ```bash
-cd backend
-go run .
+cp .env.example .env
 ```
 
-Die API startet unter `http://localhost:3000`. Beim Start werden die benötigten SQLite-Tabellen angelegt (Benutzer, Sessions, Gruppen, Kollektionen und Karten). Die Datenbankdatei liegt danach unter `backend/learNuggget.db`.
+Open `.env` in any text editor and change the values if you want (see [Environment variables](#environment-variables)). For a first test on your own computer you can keep everything as it is.
 
-### Frontend starten
+**3. Create the data folder** (Linux servers only)
 
-Öffne ein zweites Terminal im Projektverzeichnis:
+The database is stored in the `data` folder. The app runs as user `10001` inside the container, so this user must own the folder:
 
 ```bash
-npm install
-npm run dev
+mkdir -p data && sudo chown -R 10001:10001 data
 ```
 
-Öffne anschließend die Adresse, die Vite im Terminal anzeigt (standardmäßig `http://localhost:5173`). Vite leitet Anfragen unter `/api` an das Backend auf Port `3000` weiter. Registriere dich beim ersten Start über „Registrieren“ auf der Anmeldeseite.
-
-### Produktions-Build
+**4. Start**
 
 ```bash
-npm run build
+docker compose up -d --build
 ```
 
-> Das Backend erlaubt Anfragen nur von den in `backend/main.go` eingetragenen Adressen (CORS). Wenn du die App über eine andere Adresse aufrufst, musst du sie dort ergänzen. Das Session-Cookie ist derzeit nicht auf HTTPS beschränkt (`isProduction = false` in `backend/handlers/handleAuth.go`). Für einen öffentlichen Betrieb solltest du das ändern.
+Now open **https://localhost** in your browser. Because it is a local certificate, your browser may show a warning the first time. That is normal for `localhost`; you can continue.
 
-## Projektstruktur
+**Useful commands**
+
+| What | Command |
+| --- | --- |
+| Stop the app | `docker compose down` |
+| Show the logs | `docker compose logs -f app` |
+| Update after `git pull` | `docker compose up -d --build` |
+
+Your data stays in the `data` folder, also when you stop or rebuild the app.
+
+## Environment variables
+
+You change these in the `.env` file. After a change, run `docker compose up -d` again.
+
+| Variable | What it does | Default |
+| --- | --- | --- |
+| `DOMAIN` | The address of your app, for example `cards.example.com`. Caddy gets an HTTPS certificate for it automatically. Your domain must point to your server. Use `localhost` to test on your own computer. | `localhost` |
+| `DATA_DIR` | Folder on your computer where the database and the backups are stored. | `./data` |
+| `BACKUP_RETENTION_DAYS` | How many days the nightly backups are kept. | `7` |
+| `TZ` | Time zone, used for the backup time. | `Europe/Berlin` |
+
+Example `.env` for a real server:
+
+```env
+DOMAIN=cards.example.com
+DATA_DIR=./data
+BACKUP_RETENTION_DAYS=14
+TZ=Europe/Berlin
+```
+
+<details>
+<summary>Advanced: all backend variables (for running without Docker)</summary>
+
+Docker Compose already sets these for you. You only need them if you run the backend yourself.
+
+| Variable | What it does |
+| --- | --- |
+| `APP_ENV` | `production` turns on the secure cookie and turns off request logs |
+| `LISTEN_ADDR` | Address the backend listens on (default `:3000`, in production `127.0.0.1:3000`) |
+| `ALLOWED_ORIGINS` | Allowed web addresses (CORS), comma separated |
+| `TRUSTED_PROXIES` | IPs of your reverse proxy, comma separated (default `127.0.0.1,::1`) |
+| `DB_PATH` | Path of the SQLite database file (default `learNuggget.db`) |
+| `BACKUP_DIR` | Folder for nightly backups (empty = no backups) |
+| `BACKUP_RETENTION_DAYS` | Days to keep backups (default `7`) |
+| `STATIC_DIR` | Folder with the built frontend; if set, the backend serves it and the API under `/api` |
+
+A setup without Docker (Caddy + systemd) is described in [`deploy/README.md`](deploy/README.md).
+
+</details>
+
+## User guide
+
+### 1. Create an account
+
+Open the app and click **Register**.
+
+- Username: 5 to 32 characters (letters, numbers, `_`, `.`, `-`)
+- Password: 8 to 32 characters, with at least one uppercase letter, one lowercase letter and one number
+
+> The **first** account on a new installation becomes the admin. You find the **Admin Panel** under **Social → Settings**.
+
+### 2. Groups and collections
+
+A **collection** is a deck of cards. A **group** is a folder for collections.
+
+- **New group:** open **New Group** at the bottom of the home page, type a name, click **Add**.
+- **New collection:** open a group (click its name) and click **New Collection**. Collections without a group go into **Default**.
+
+### 3. Add cards
+
+Click the **arrow button** (<kbd>⌄</kbd>) on a collection. Two boxes open:
+
+**Single card:** type the question and the answer, then click **Add**.
+
+**Bulk add:** paste many cards at once and click **Add**. The format is:
 
 ```text
-src/
-  pages/        Anmeldung, Startseite und Lernseite
-  lib/          Svelte-Komponenten (Karte, Kollektion, Gruppe, Auswertung, Topbar, …)
-  style/        Styles und Design-Variablen (Farben, Schriften, Abstände)
-backend/
-  routes/       Registrierung der API-Routen
-  handlers/     HTTP-Handler (Prüfung der Session, Parameter, Antworten)
-  functions/    Datenbankzugriff und Anwendungslogik
-docs/           Bilder für das README
-public/         Logo und Icons
+Question@@Answer;;
 ```
 
-## API-Übersicht
+- `@@` separates the question from the answer
+- `;;` ends a card
+- You can put each card on its own line, that makes it easier to read
 
-Alle Endpunkte außer Registrierung und Anmeldung brauchen eine gültige Session (Cookie `sessionToken`). Im Frontend werden sie mit dem Präfix `/api` aufgerufen; Vite entfernt dieses Präfix beim Weiterleiten.
+Example:
 
-### Authentifizierung
+```text
+Capital of France?@@Paris;;
+What is 2 + 2?@@4;;
+Solve for x: $$2x = 6$$@@$$x = 3$$;;
+Name the three primary colors@@Red\nYellow\nBlue;;
+```
 
-| Methode | Endpunkt | Beschreibung |
+Limits: up to 500 cards per import, 2000 cards per collection and 5000 characters per question or answer.
+
+### 4. Formatting: LaTeX and line breaks
+
+These rules work the same in single cards and in bulk add.
+
+| What you want | What you type | Example |
 | --- | --- | --- |
-| `POST` | `/auth/register` | Konto erstellen und anmelden (JSON: `username`, `password`) |
-| `POST` | `/auth/login` | Anmelden (JSON: `username`, `password`) |
-| `GET` | `/auth/verifySession` | Prüfen, ob die Session gültig ist |
-| `GET` | `/auth/logout` | Abmelden und Session löschen |
-| `GET` | `/auth/username` | Benutzernamen der angemeldeten Person abrufen |
+| Math formula | Put it between `$$` and `$$` | `$$\frac{a}{b}$$` |
+| New line | Type `\n` (backslash + n) | `First line\nSecond line` |
+| `@@` or `;;` as normal text (bulk add only) | Put a backslash in front | `\@@` and `\;;` |
 
-### Gruppen
+Good to know:
 
-| Methode | Endpunkt | Beschreibung |
-| --- | --- | --- |
-| `GET` | `/group/fetchall` | Alle Gruppen abrufen |
-| `POST` | `/group/create?name=<name>` | Gruppe erstellen |
-| `DELETE` | `/group/delete?gid=<id>` | Gruppe löschen |
+- Text and formulas can be mixed: `The area is $$A = \pi r^2$$ for a circle`.
+- `\n` **inside** `$$ … $$` is **not** a line break, so LaTeX commands like `\neq` or `\nu` still work.
+- Pressing <kbd>Enter</kbd> in the bulk box does **not** create a line break on the card. Use `\n`.
 
-### Kollektionen
+More examples:
 
-| Methode | Endpunkt | Beschreibung |
-| --- | --- | --- |
-| `GET` | `/collections?gid=<id>` | Kollektionen einer Gruppe abrufen (`gid=0` ist „Standard“) |
-| `POST` | `/collections/new?name=<name>&gid=<id>` | Kollektion in einer Gruppe erstellen |
-| `DELETE` | `/collections/delete?id=<id>` | Kollektion und ihre Karten löschen |
-| `GET` | `/collection/len?id=<id>` | Anzahl der Karten einer Kollektion abrufen |
+```text
+Quadratic formula?@@$$x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$$;;
+Is $$1 \neq 2$$?@@Yes;;
+Steps of the scientific method?@@1. Question\n2. Hypothesis\n3. Experiment\n4. Conclusion;;
+```
 
-### Karten
+### 5. Game modes
 
-| Methode | Endpunkt | Beschreibung |
-| --- | --- | --- |
-| `GET` | `/cards?collectionID=<id>` | Karten einer Kollektion abrufen |
-| `POST` | `/addSingleCard` | Einzelne Karte hinzufügen (JSON: `question`, `answer`, `collectionID`) |
-| `POST` | `/addBulk?id=<id>` | Mehrere Karten hinzufügen (JSON: `bulk` im Format `Frage@@Antwort;;`) |
-| `DELETE` | `/card/delete?id=<id>` | Karte löschen |
+Every collection has three buttons to start learning:
+
+| Button | Mode | How it works | Score |
+| --- | --- | --- | --- |
+| ∞ | **Infinity** | Browse the cards as long as you want. No right or wrong, no end. | none |
+| 🎯 | **One-try** | Every card is asked once. Click **Right** or **Wrong**. Done when all cards are answered. | % of right answers |
+| 🏋️ | **Practice** | Click **Right** or **Wrong**. Right cards leave the round, wrong cards come back. Done when you know all cards. | Lower with every wrong answer |
+
+**Controls**
+
+- Click or tap a card to flip it.
+- **Infinity:** <kbd>Space</kbd> flips the card, <kbd>←</kbd> <kbd>→</kbd> go back and forward. On phones, swipe left or right.
+- The **shuffle button** switches between the original order and a random order.
+- The **star button** ⭐ marks a card.
+
+After a round you see your score and whether it went up or down compared to last time. Then you can **Learn Again**, **Learn Marked Cards** or go **Home**.
+
+### 6. Marked cards
+
+Mark difficult cards with the ⭐ while learning. Then open the **Learn** tab: there you can practice all marked cards from all collections together, or only the marked cards of one collection.
+
+### 7. Delete things
+
+All deletions ask for a second click, so you don't delete something by accident.
+
+| What | How |
+| --- | --- |
+| **A card** | Start the collection in **Infinity** mode, go to the card and click the 🗑️ button **twice**. (In the other modes the button is disabled.) |
+| **A collection** (with all its cards) | Click the 🗑️ button on the collection **twice** within 3 seconds. |
+| **A group** | Click the 🗑️ icon next to the group name **twice** within 3 seconds. The **Default** group can't be deleted. |
+| **Your account** | **Social → Settings → Delete Account** |
+
+### 8. Scores and ranking
+
+- Each collection remembers your **last** and **average** score.
+- Your **profile score** (in the **Social** tab) is the average of your collections. Only collections with at least 5 cards count.
+- The **Global Top 5** shows the users with the highest profile score.
+
+## AI prompt for bulk import
+
+Want an AI (ChatGPT, Claude, …) to create cards for you? Copy this prompt, replace the last line with your topic, and paste the answer into **Bulk add**.
+
+```text
+Create flashcards for my flashcard app. Follow these rules exactly:
+
+FORMAT
+- Every card is: Question@@Answer;;
+- "@@" separates question and answer. ";;" ends the card.
+- Put every card on its own line.
+- Do not use numbering, bullet points, headings or Markdown.
+- Output ONLY the cards inside one code block, nothing else.
+
+MATH (LaTeX)
+- Write every formula between $$ and $$, for example: $$\frac{a}{b}$$
+- Never use a single $ or \( \) or \[ \].
+- Text and formulas can be mixed: The area is $$A = \pi r^2$$
+
+LINE BREAKS
+- A real line break (Enter) inside a card is NOT allowed.
+- For a new line inside a question or answer, write \n
+- Do not use \n inside $$ ... $$.
+
+SPECIAL CHARACTERS
+- If "@@" or ";;" must appear as normal text, write \@@ or \;;
+
+EXAMPLE
+Capital of France?@@Paris;;
+Solve for x: $$2x = 6$$@@$$x = 3$$;;
+Three primary colors?@@Red\nYellow\nBlue;;
+
+Keep questions short and clear. Answers should be short, but correct and complete.
+
+TOPIC: [write your topic here, for example "20 cards about the French Revolution"]
+```
+
+## Local development
+
+For working on the code without Docker you need [Node.js](https://nodejs.org/) and [Go](https://go.dev/) (version in `backend/go.mod`).
+
+**Backend** (runs on `http://localhost:3000`, creates `learNuggget.db` on first start):
+
+```bash
+cd backend && go run .
+```
+
+**Frontend** (in a second terminal, in the project folder):
+
+```bash
+npm install && npm run dev
+```
+
+Open the address Vite shows (usually `http://localhost:5173`). Vite forwards everything under `/api` to the backend.
+
+## Tech stack
+
+| Part | Technology |
+| --- | --- |
+| Frontend | [Svelte 5](https://svelte.dev/), [Vite](https://vite.dev/) |
+| Formulas | [KaTeX](https://katex.org/) |
+| Backend | [Go](https://go.dev/) with [Gin](https://gin-gonic.com/) |
+| Database | SQLite ([`modernc.org/sqlite`](https://pkg.go.dev/modernc.org/sqlite), no CGO) |
+| Deployment | Docker, Docker Compose, [Caddy](https://caddyserver.com/) (HTTPS) |
 
 ## Roadmap
 
-Die folgenden Funktionen sind geplant, aber noch nicht umgesetzt. Was schon fertig ist, steht oben unter [Funktionen](#funktionen) und [Lernmodi](#lernmodi).
+- [ ] Add friends and compare scores
+- [ ] Global collections everyone can see
+- [ ] Practice random cards from all collections
+- [ ] Dark mode
+- [ ] Level system
+- [ ] Render code and circuit symbols (besides LaTeX)
 
-### Scores und Konten
+## License
 
-- [ ] Letzten Score pro Kollektion und Lernmodus speichern
-- [ ] Profil-Gesamtscore aus dem Durchschnitt aller Lernmodi und Kollektionen
-- [ ] Anmeldesperre nach 5 fehlgeschlagenen Versuchen
-
-### Soziales und Ranglisten
-
-- [ ] Freunde hinzufügen und Scores vergleichen
-- [ ] Globale Kollektionen, die der Root-Benutzer anlegt und alle sehen und bearbeiten können
-- [ ] Highscore mit Benutzername bei globalen Kollektionen
-- [ ] Globale Top 3 der Profile mit dem höchsten Profilscore
-
-### Karten markieren und zufällig üben
-
-- [ ] Einzelne Karten in einer Kollektion markieren (Stern-Button und „Markierte Karten lernen“ sind im Design schon angelegt)
-- [ ] Nur markierte Karten üben und deren Anzahl anzeigen
-- [ ] Zufällig 10 oder beliebig viele Karten aus allen Kollektionen üben
-- [ ] Zufällige Kollektion mit zufälligem Lernmodus auswählen
-
-### Darstellung
-
-- [ ] Dark Mode
-- [ ] Level-System
-- [ ] Weitere Inhalte rendern: Code und Schaltzeichen (zusätzlich zu LaTeX)
-
-## Lizenz
-
-Dieses Projekt steht unter der MIT-Lizenz, siehe [LICENSE](LICENSE).
+This project is licensed under the MIT License, see [LICENSE](LICENSE).
 
 ---
 
