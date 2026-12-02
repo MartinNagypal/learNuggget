@@ -17,6 +17,9 @@ import (
 //	TRUSTED_PROXIES        comma-separated proxy IPs (default "127.0.0.1,::1")
 //	BACKUP_DIR             folder for nightly database backups; empty = no backups
 //	BACKUP_RETENTION_DAYS  how many days backups are kept (default 7)
+//	DB_PATH                path of the SQLite file (default "learNuggget.db")
+//	STATIC_DIR             folder with the built frontend (dist). If set, the
+//	                       backend serves it and expects the API under /api
 
 var IsProduction = os.Getenv("APP_ENV") == "production"
 
@@ -68,6 +71,18 @@ func BackupRetentionDays() int {
 		return 7
 	}
 	return days
+}
+
+func DBPath() string {
+	path := os.Getenv("DB_PATH")
+	if path == "" {
+		return "learNuggget.db"
+	}
+	return path
+}
+
+func StaticDir() string {
+	return os.Getenv("STATIC_DIR")
 }
 
 // splitList turns "a, b,,c" into ["a" "b" "c"].

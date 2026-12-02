@@ -1,0 +1,16 @@
+# Caddyfile für docker compose. Die App liefert Frontend und /api selbst aus,
+# Caddy macht nur HTTPS. Bei DOMAIN=localhost nutzt Caddy ein lokales Zertifikat.
+# Kein "log"-Block: keine Access-Logs mit IP-Adressen.
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}

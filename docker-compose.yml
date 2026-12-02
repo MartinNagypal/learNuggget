@@ -1,0 +1,39 @@
+# Start:  cp .env.example .env  (Werte anpassen), dann  docker compose up -d --build
+services:
+  app:
+    build: .
+    image: learnuggget:latest
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      ALLOWED_ORIGINS: https://${DOMAIN:-localhost}
+      # Docker-Netze; ClientIP wird nur geglaubt, wenn die Anfrage von Caddy kommt
+      TRUSTED_PROXIES: 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16
+      DB_PATH: /data/learNuggget.db
+      BACKUP_DIR: /data/backups
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      # Hier liegt die Datenbank (und die Backups) auf dem Host
+      - ${DATA_DIR:-./data}:/data
+    # Port 3000 wird nicht nach außen gegeben, nur Caddy spricht mit der App
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile.docker:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

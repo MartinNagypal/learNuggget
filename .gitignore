@@ -29,3 +29,7 @@ learNuggget.db
 *.db-wal
 *.db-shm
 backend/backend
+
+# Docker
+data
+.env

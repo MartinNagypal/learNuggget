@@ -10,7 +10,8 @@ import (
 // busy_timeout: when another request holds the write lock, wait up to 5s
 // instead of failing immediately with SQLITE_BUSY ("database is locked").
 // journal_mode(WAL): readers no longer block the writer and vice versa.
-const dbDSN = "learNuggget.db?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
+// The file path comes from DB_PATH (see config.go).
+const dbPragmas = "?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
 
 // database is opened once at startup (InitDb) and shared by all functions.
 // sql.DB is a connection pool and safe for concurrent use, so it must NOT be
@@ -19,7 +20,7 @@ var database *sql.DB
 
 // InitDb opens the database once. Call it in main before anything else.
 func InitDb() error {
-	db, openErr := sql.Open("sqlite", dbDSN)
+	db, openErr := sql.Open("sqlite", DBPath()+dbPragmas)
 	if openErr != nil {
 		LogError(GetFile(), openErr)
 		return openErr

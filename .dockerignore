@@ -1,0 +1,16 @@
+.git
+.idea
+.vscode
+.DS_Store
+node_modules
+dist
+data
+legal
+docs
+deploy
+backend/backend
+backend/*.db
+backend/*.db-wal
+backend/*.db-shm
+backend/.idea
+.env

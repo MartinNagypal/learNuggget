@@ -4,6 +4,7 @@ import (
 	"backend/functions"
 	"backend/routes"
 	"log"
+	"net/http"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -44,15 +45,21 @@ func main() {
 		return
 	}
 
-	router.Use(cors.New(cors.Config{
-		AllowOrigins: functions.AllowedOrigins(),
-		AllowMethods: []string{
-			"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
-		},
-		AllowHeaders: []string{
-			"Origin", "Content-Type", "Authorization",
-		},
-	}))
+	// CORS is only needed when the frontend runs on another origin. Behind
+	// Caddy or in Docker both share one origin, so the list may be empty
+	// (cors.New panics on an empty list).
+	allowedOrigins := functions.AllowedOrigins()
+	if len(allowedOrigins) > 0 {
+		router.Use(cors.New(cors.Config{
+			AllowOrigins: allowedOrigins,
+			AllowMethods: []string{
+				"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
+			},
+			AllowHeaders: []string{
+				"Origin", "Content-Type", "Authorization",
+			},
+		}))
+	}
 
 	routes.FlashcardRoutes(router)
 	routes.CollectionRoutes(router)
@@ -61,7 +68,15 @@ func main() {
 	routes.SocialRoutes(router)
 	routes.AdminRoutes(router)
 
-	routerErr := router.Run(functions.ListenAddr())
+	var routerErr error
+	staticDir := functions.StaticDir()
+	if staticDir == "" {
+		// Development / Caddy setup: only the API, without /api prefix
+		routerErr = router.Run(functions.ListenAddr())
+	} else {
+		// Docker image: API under /api plus the built frontend
+		routerErr = http.ListenAndServe(functions.ListenAddr(), functions.NewAppHandler(router, staticDir))
+	}
 	if routerErr != nil {
 		log.Fatal(routerErr)
 		return
