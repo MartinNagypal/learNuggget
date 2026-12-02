@@ -20,7 +20,7 @@
 </script>
 
 <div class="topbar">
-    <img src="../../public/logo.png" height="40px" alt="logo">
+    <img src="/logo.png" height="40px" alt="logo">
 
     {#if isLoggedIn === 1}
         <div class="topbarActions">

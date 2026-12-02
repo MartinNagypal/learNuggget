@@ -27,7 +27,7 @@
             <span>{user.avgScore.toFixed(1)}%</span>
         </div>
     {:else}
-        <div class="rankListElement">No entries yet</div>
+        <div class="rankListElement emptyRanklist">No entries yet</div>
     {/each}
 </div>
 <style>
@@ -60,6 +60,11 @@
         font-family: var(--font-header);
         text-align: center;
         color: var(--text-color-secondary);
+    }
+
+    /* The empty message is one line across the whole width, not in the "rank" column */
+    .emptyRanklist{
+        grid-template-columns: 1fr;
     }
 
     .gold {
