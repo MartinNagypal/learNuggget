@@ -1,11 +1,17 @@
 package functions
 
 import (
+	"mime"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
 )
+
+func init() {
+	// Go does not know this extension; browsers expect it for the PWA manifest
+	_ = mime.AddExtensionType(".webmanifest", "application/manifest+json")
+}
 
 // NewAppHandler combines the API and the built frontend into one server,
 // used when STATIC_DIR is set (e.g. in the Docker image):
